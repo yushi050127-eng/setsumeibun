@@ -862,12 +862,20 @@ function buildTok(path,ms){
     catch(e){ clearTimeout(timer); rej(e); }
   });
 }
+// フォルダの 辞書が 本当に あるか（ない とき サーバーの 「見つかりません」の ページを 辞書として 読むと 止まる）
+function localDictOk(){
+  return fetch('lib/kuromoji/dict/unk_char.dat.gz',{method:'GET',cache:'no-cache'}).then(r=>{
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(!r.ok || ct.includes('text/html')) throw new Error('no local dict');
+    return r.arrayBuffer();
+  }).then(b=>{ const u=new Uint8Array(b); if(u.length<2 || u[0]!==0x1f || u[1]!==0x8b) throw new Error('not gzip'); });
+}
 function initFuri(){
   if(tokenizer || furiState==='loading') return;
   furiState='loading'; showFuriState();
   const local = location.protocol!=='file:'; // ファイルを直接開いたときは、フォルダの辞書を読めない
   (window.kuromoji ? Promise.resolve() : loadScript('lib/kuromoji/kuromoji.js').catch(()=>loadScript(KDIR_CDN+'build/kuromoji.js')))
-    .then(()=> local ? buildTok('lib/kuromoji/dict/',30000).catch(()=>buildTok(KDIR_CDN+'dict/',60000)) : buildTok(KDIR_CDN+'dict/',60000))
+    .then(()=> local ? localDictOk().then(()=>buildTok('lib/kuromoji/dict/',30000)).catch(()=>buildTok(KDIR_CDN+'dict/',60000)) : buildTok(KDIR_CDN+'dict/',60000))
     .then(t=>{ tokenizer=t; furiState='ready'; if(kcStale){ refreshKc(); } showFuriState(); render(); })
     .catch(()=>{ furiState='fail'; showFuriState(); });
 }
