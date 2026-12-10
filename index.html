@@ -187,6 +187,7 @@ header h1 small{display:block;font-size:17px;color:var(--sub);font-weight:400}
 /* 読み上げ */
 .spk{min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid var(--btn-line);background:var(--btn);font-size:20px;font-weight:700}
 .spk[aria-pressed="true"]{background:#1f6feb;color:#fff;border-color:#1f6feb}
+#teacher [data-rate][aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff}
 .afterbox .spk{margin-top:6px}
 /* まえ と いま */
 #cmpBox{margin:0 0 18px;border:3px solid var(--btn-line);border-radius:16px;padding:10px 14px;background:#fff}
@@ -711,6 +712,21 @@ ruby.wgr{margin-inline-end:.5em}
     </div>
     <div id="yomiList"></div>
     <div class="row hidden" id="yomiSaveRow"><button class="bigbtn go" id="tYomiSave" type="button">読みを保存</button></div>
+    <hr>
+    <h2 style="font-size:24px">読み上げの声</h2>
+    <p class="note">声は、この タブレットに 入っている 声を 使います（端末ごとに おぼえます）。「おまかせ」では、いちばん 自然そうな 声を えらびます。聞きくらべて えらんでください。</p>
+    <label for="tVoice">声</label>
+    <select id="tVoice" style="font-size:20px;min-height:52px;width:100%;border:3px solid var(--btn-line);border-radius:12px;padding:4px 8px;background:#fff"></select>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px" role="group" aria-label="読む 速さ">
+      <button class="bigbtn" data-rate="slow" type="button" aria-pressed="false">ゆっくり</button>
+      <button class="bigbtn" data-rate="normal" type="button" aria-pressed="true">ふつう</button>
+      <button class="bigbtn" data-rate="fast" type="button" aria-pressed="false">はやめ</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="bigbtn spk" id="tVoiceTry" data-spk="try" type="button" aria-pressed="false">🔊 ためしに 読む</button>
+    </div>
+    <p class="note hidden" id="tVoiceNet">「（ネット）」の 声は、読む 文を その会社（Google や Microsoft）の サーバーに 送って 声に します。送りたくない ときは、「（ネット）」の ない 声を えらんでください。</p>
+    <p class="note">もっと 自然な 声に したいとき：iPad は「設定」→「アクセシビリティ」→「読み上げコンテンツ」→「声」→「日本語」で「Kyoko（拡張）」などを ダウンロードすると えらべます。Windows のパソコンは Edge で開くと 自然な 声（Nanami など）が 出ます。</p>
     <hr>
     <h2 style="font-size:24px">作業データ（別のタブレットへうつす）</h2>
     <p class="note">いまの作業を1つのファイルにして保存します。写真も入ります。別の端末で「読み込む」と続きから使えます。</p>
@@ -1663,7 +1679,28 @@ $('lineNext').addEventListener('click',gotoLined);
 const canSpeak = typeof window.speechSynthesis!=='undefined' && typeof window.SpeechSynthesisUtterance!=='undefined';
 // 再生の 番号（spkId）で、前の 再生の おくれた 終わりの 知らせを むしする
 var spkKey=null, spkText='', spkId=0, spkTimer=null, spkBusy=false; // var：updatePreview から 先に 見られても よいように
-function jaVoice(){ try{ const vs=speechSynthesis.getVoices(); return vs.find(v=>/^ja(-|_|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
+// 声えらび：端末に 入っている 日本語の 声から、なるべく 自然な 声を えらぶ（先生が えらんだ 声が あれば それ）
+const VOICEKEY='setsumeibun-naoso-voice';
+const RATES={slow:0.8, normal:0.95, fast:1.1};
+function voicePref(){ try{ const p=JSON.parse(localStorage.getItem(VOICEKEY)||'{}'); return {name:typeof p.name==='string'?p.name:'', rate:RATES[p.rate]?p.rate:'normal'}; }catch(e){ return {name:'',rate:'normal'}; } }
+function jaVoices(){ try{ return speechSynthesis.getVoices().filter(v=>/^ja(-|_|$)/i.test(v.lang)); }catch(e){ return []; } }
+function voiceNet(v){ return v.localService===false; }
+function voiceScore(v){
+  const n=v.name||''; let sc=0;
+  if(/natural|neural|online/i.test(n)) sc+=100;            // Edge などの 自然な 声（ネット）
+  if(/google/i.test(n)) sc+=80;                              // Chrome の Google 日本語（ネット）
+  if(/enhanced|premium|拡張|高品質|siri/i.test(n)) sc+=70;   // iPad の 拡張された 声
+  if(/kyoko|o-ren|otoya|hattori|nanami|keita|aoi|daichi|mayu|naoki|shiori/i.test(n)) sc+=30;
+  if(/ayumi|ichiro/i.test(n)) sc-=20;                         // Windows の 古い 声
+  if(v.default) sc+=2;
+  return sc;
+}
+function jaVoicesSorted(){ return jaVoices().sort((a,b)=>voiceScore(b)-voiceScore(a)); }
+function jaVoice(){
+  const vs=jaVoicesSorted(); if(!vs.length) return null;
+  const want=voicePref().name; if(want){ const m=vs.find(v=>v.name===want); if(m) return m; }
+  return vs[0];
+}
 function spkBtnSet(key,on){ // ボタンの 見た目：読んでいる 間は「⏹ とめる」
   document.querySelectorAll('[data-spk]').forEach(b=>{
     const mine = key!==null && b.dataset.spk===key && on;
@@ -1706,14 +1743,31 @@ function speak(text, btn){
   const watch=(ms,fn)=>{ clearTimeout(spkTimer); spkTimer=setTimeout(()=>{ if(my===spkId) fn(); }, ms); };
   watch(4000,noStart);
   for(const p of parts){
-    const sp=speakForm(p); const u=new SpeechSynthesisUtterance(sp); u.lang='ja-JP'; if(v) u.voice=v; u.rate=0.85;
+    const sp=speakForm(p); const u=new SpeechSynthesisUtterance(sp); u.lang='ja-JP'; if(v) u.voice=v; u.rate=RATES[voicePref().rate]; u.pitch=1;
     u.onstart=()=>{ if(my!==spkId) return; watch(4000+sp.length*600, ()=>fail('音が 出ないときは、もう一度 おしてね')); };
     u.onend=()=>{ if(my!==spkId) return; if(--left<=0) spkReset(); else watch(4000,noStart); };
     u.onerror=(e)=>{ if(my!==spkId) return; if(e && (e.error==='interrupted' || e.error==='canceled')){ stopSpeech(); return; } fail('読み上げが できませんでした'); };
     try{ speechSynthesis.speak(u); }catch(e){ fail('読み上げが できませんでした'); return; }
   }
 }
-if(canSpeak){ try{ speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged',()=>{ try{ speechSynthesis.getVoices(); }catch(e){} }); }catch(e){} }
+if(canSpeak){ try{ speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged',()=>{ try{ speechSynthesis.getVoices(); }catch(e){} fillVoiceSel(); }); }catch(e){} }
+// 先生の じゅんび：読み上げの 声と 速さ（この 端末に 入っている 声から えらぶ。端末ごとに おぼえる）
+function fillVoiceSel(){
+  const sel=$('tVoice'); if(!sel) return;
+  const vs=jaVoicesSorted(), p=voicePref(), cur=jaVoice();
+  if(!canSpeak || !vs.length){ sel.innerHTML='<option value="">（この 端末には 日本語の 声が 見つかりません）</option>'; sel.disabled=true; return; }
+  sel.disabled=false;
+  sel.innerHTML='<option value="">おまかせ（いちばん 自然そうな 声：'+esc(vs[0].name)+'）</option>'+vs.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.name)+(voiceNet(v)?'（ネット）':'')+'</option>').join('');
+  sel.value = p.name && vs.some(v=>v.name===p.name) ? p.name : '';
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.rate===p.rate?'true':'false'));
+  $('tVoiceNet').classList.toggle('hidden', !(cur && voiceNet(cur)));
+}
+function setVoicePref(ch){ const p=Object.assign(voicePref(),ch); try{ localStorage.setItem(VOICEKEY, JSON.stringify(p)); }catch(e){} fillVoiceSel(); }
+$('tVoice').addEventListener('change',()=>setVoicePref({name:$('tVoice').value}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>setVoicePref({rate:b.dataset.rate})));
+$('tVoiceTry').addEventListener('click',()=>speak('あつ紙を、丸く切ります。つぎに、たこ糸を通します。', $('tVoiceTry')));
+$('teacherBtn') && $('teacherBtn').addEventListener('click',()=>setTimeout(fillVoiceSel,0));
+fillVoiceSel();
 // 文字の 並び → 読む 文字（けした 先生の 文字は 読まない）
 function tokText(a,b){ let t=''; for(let i=a;i<b;i++){ const k=S.tokens[i]; if(k.t==='c' && !k.d) t+=k.ch; else if(k.t==='n') t+='。'; } return t; }
 $('afterBox').addEventListener('toggle',()=>{ if(!$('afterBox').open && spkKey==='after') stopSpeech(); });
@@ -2841,7 +2895,7 @@ applyZoom(false);
 
 // テスト用の入口（画面には出ません）
 window.__app={get state(){return S;},get mode(){return mode;},setMode,moveCaret,doInsert,undo,gapAt,sentenceEnd,slots,
-  setCaret(i){S.caret=i;render();}, linedSentences, gotoLined, changedSentences, renderCmp, speakForm, get cmpTexts(){return cmpTexts;}, makeShare, readShare, shareId, textToTokens, load, doSave, putHint, finalText, rawText, get selImg(){return selId;}, get selId(){return selId;}, placeImg, findImg, setWaka, wkGet, wakaSet, setTool, get tool(){return tool;}, guideRange, fuPx, paperBox, fitFree, setGuide,
+  setCaret(i){S.caret=i;render();}, voiceScore, jaVoice, linedSentences, gotoLined, changedSentences, renderCmp, speakForm, get cmpTexts(){return cmpTexts;}, makeShare, readShare, shareId, textToTokens, load, doSave, putHint, finalText, rawText, get selImg(){return selId;}, get selId(){return selId;}, placeImg, findImg, setWaka, wkGet, wakaSet, setTool, get tool(){return tool;}, guideRange, fuPx, paperBox, fitFree, setGuide,
   selectCat, get curCat(){return curCat;}, setVert, setFuri, get furiState(){return furiState;}, splitRuby, kcGet, renderFinal, buildPrintPages, preparePrint, backDelete, sentenceRange, updatePreview, get lastTap(){return lastTap;}, get docVer(){return docVer;}, get zoom(){return ZS[zoomI];}};
 
 renderLegend();
