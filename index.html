@@ -1559,7 +1559,7 @@ doc.addEventListener('pointerup',e=>{
 doc.addEventListener('pointercancel',e=>{ if(drawing && e.pointerId===drawing.id){ if(drawing.pan){ drawing=null; doc.classList.remove('grabbing'); } else drawEnd(true); } });
 document.addEventListener('pointerdown',e=>{ drawBlock.delete(e.pointerId); if(drawing && e.pointerId!==drawing.id) drawEnd(true); },true); // 同じ ポインターの つぎの 操作では とく // べつの 指・ペンが ふれたら やめる
 doc.addEventListener('lostpointercapture',e=>{ if(e.target===doc && drawing && e.pointerId===drawing.id){ if(drawing.pan){ drawing=null; doc.classList.remove('grabbing'); } else drawEnd(true); } });
-function setTool(t){ tool=t; drawEnd(); renderPanel(); }
+function setTool(t){ tool=t; drawEnd(); renderPanel(); if(typeof saveViewSoon==='function') saveViewSoon(); }
 $('drawOn').addEventListener('click',()=>setTool('draw'));
 $('eraseOn').addEventListener('click',()=>setTool('erase'));
 $('drawOff').addEventListener('click',()=>setTool('pan'));
@@ -1603,7 +1603,7 @@ $('nextBtn').addEventListener('click',()=>moveCaret(1));
   }
 })();
 function selectCat(key){
-  curCat=key;
+  curCat=key; if(typeof saveViewSoon==='function') saveViewSoon();
   const c=CATS[key];
   document.querySelectorAll('.catbtn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===key));
   const box=$('catBox');
@@ -2541,8 +2541,33 @@ function doSave(){
   showSaveState(true);      // 写真まで入ったと 言えるときだけ「ほぞんしました」
   saveIdb();
 }
-window.addEventListener('pagehide',()=>{ if(saveTimer) doSave(); });
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden' && saveTimer) doSave(); });
+/* ---- 開き直したとき 同じ 場所から：スクロール・えらんだ 工夫・書きかけの 言葉・道具 ----
+   作業（文章）とは 別に 小さく 保存する（もどす の 記録には 入れない） */
+const VKEY='setsumeibun-naoso-view';
+function viewSig(){ let n=0; for(const k of S.tokens) n+=(k.t==='c'?1:2); return (S.src||'')+'|'+S.title+'|'+n; }
+function saveView(){
+  try{
+    if(!S.tokens.length) return;
+    localStorage.setItem(VKEY, JSON.stringify({sig:viewSig(), dl:doc.scrollLeft, dt:doc.scrollTop, wy:window.scrollY, cat:curCat||'', word:word.value.slice(0,500), tool:tool||'', at:Date.now()}));
+  }catch(e){}
+}
+let viewTimer=null;
+function saveViewSoon(){ clearTimeout(viewTimer); viewTimer=setTimeout(saveView,400); }
+function restoreView(){
+  let v=null; try{ v=JSON.parse(localStorage.getItem(VKEY)||'null'); }catch(e){}
+  if(!v || v.sig!==viewSig()) return;
+  try{
+    if(v.cat && CATS[v.cat]) selectCat(v.cat);
+    if(typeof v.word==='string' && v.word && !word.value){ word.value=v.word; updatePreview(); }
+    if(v.tool && v.tool!==tool && mode===1) setTool(v.tool);
+    requestAnimationFrame(()=>{ if(typeof v.dl==='number') doc.scrollLeft=v.dl; if(typeof v.dt==='number') doc.scrollTop=v.dt; if(typeof v.wy==='number') window.scrollTo(0,v.wy); });
+  }catch(e){}
+}
+doc.addEventListener('scroll',saveViewSoon,{passive:true});
+window.addEventListener('scroll',saveViewSoon,{passive:true});
+word.addEventListener('input',saveViewSoon);
+window.addEventListener('pagehide',()=>{ if(saveTimer) doSave(); saveView(); });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ if(saveTimer) doSave(); saveView(); } });
 async function load(){
   let di=null, dl=null;
   try{ di=await dbGet(); }catch(e){}
@@ -2583,6 +2608,7 @@ async function load(){
     if(S.furi||S.waka) initFuri();
     render();
     if(mode===2) setTimeout(showCaret,300);
+    setTimeout(restoreView,500); // スクロール・工夫・書きかけの 言葉・道具を もどす
     if(d!==di && !st.lostImg) setTimeout(()=>{ $('saveState').textContent='つづきから ひらきました（もどす記録は ありません）'; },400);
     if(st.lostImg) setTimeout(()=>{ toast('写真が '+st.lostImg+'まい ひらけませんでした（先生に 知らせてね）'); $('saveState').textContent='写真が '+st.lostImg+'まい ひらけませんでした'; },400);
   }else{
