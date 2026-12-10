@@ -179,6 +179,31 @@ header h1 small{display:block;font-size:17px;color:var(--sub);font-weight:400}
 
 #finish .sheet{max-width:1100px}
 .fbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+/* 線を ひいた 文へ */
+.linenav{margin:0 0 10px}
+.linenav .bigbtn{width:100%;border-color:#333}
+.linenav .bigbtn.go2{background:#222;color:#fff}
+.linenav small{display:block;font-size:16px;font-weight:400;margin-top:2px}
+/* 読み上げ */
+.spk{min-height:52px;padding:4px 14px;border-radius:14px;border:3px solid var(--btn-line);background:var(--btn);font-size:20px;font-weight:700}
+.spk[aria-pressed="true"]{background:#1f6feb;color:#fff;border-color:#1f6feb}
+.afterbox .spk{margin-top:6px}
+/* まえ と いま */
+#cmpBox{margin:0 0 18px;border:3px solid var(--btn-line);border-radius:16px;padding:10px 14px;background:#fff}
+#cmpBox h2{font-size:24px;margin:4px 0 8px}
+.cmpitem{border-top:2px dashed #ccc;padding:10px 0}
+.cmpitem:first-of-type{border-top:0}
+.cmprow{display:flex;gap:10px;align-items:flex-start;margin:4px 0}
+.cmptag{flex:none;min-width:3.2em;text-align:center;font-weight:700;font-size:18px;border-radius:10px;padding:2px 6px;margin-top:10px}
+.cmptag.mae{background:#eee;color:#333}
+.cmptag.ima{background:#1f6feb;color:#fff}
+.cmptxt{flex:1;font-family:var(--font);font-size:28px;line-height:2.1;color:#111;word-break:break-all}
+.cmptxt .a{background:var(--kb);border-bottom:3px solid var(--kc)}
+.cmptxt .dl{color:#999;text-decoration:line-through}
+.cmprow .spk{flex:none;margin-top:4px}
+.cmptoggle{display:flex;gap:8px;margin:2px 0 6px}
+.cmpnone{font-size:20px;color:#555}
+@media print{#cmpBox{display:none}}
 #finalDoc{font-family:var(--font);font-size:30px;line-height:2.3;padding:10px 6px}
 #finalDoc h1{font-size:38px;margin:0 0 12px;border-bottom:4px solid #e2dccb;line-height:1.6}
 #finalDoc h2{font-size:31px;margin:18px 0 4px;color:#5a3a00}
@@ -558,7 +583,7 @@ ruby.wgr{margin-inline-end:.5em}
     </div>
     <div class="legend" id="legend"></div>
     <div id="doc" tabindex="0" aria-label="説明の文章。タップして えらびます"></div>
-    <details class="afterbox hidden" id="afterBox" open><summary class="atag"><ruby>入<rt>い</rt></ruby>れたあとの<ruby>文<rt>ぶん</rt></ruby></summary><div class="atext" id="afterText" aria-live="polite"></div></details>
+    <details class="afterbox hidden" id="afterBox" open><summary class="atag"><ruby>入<rt>い</rt></ruby>れたあとの<ruby>文<rt>ぶん</rt></ruby></summary><div class="atext" id="afterText" aria-live="polite"></div><button class="spk" id="spkAfter" data-spk="after" type="button" aria-pressed="false">🔊 <ruby>読<rt>よ</rt></ruby>む</button></details>
   </section>
 
   <aside class="panel" id="panel">
@@ -598,11 +623,13 @@ ruby.wgr{margin-inline-end:.5em}
         <button class="bigbtn" id="eraseOn" type="button" aria-pressed="false">🧽 <ruby>消<rt>け</rt></ruby>しゴム</button>
         <button class="bigbtn" id="drawOff" type="button" aria-pressed="false">✋ <ruby>画面<rt>がめん</rt></ruby>を うごかす</button>
       </div>
+      <div class="row"><button class="bigbtn spk" id="spkGuide" data-spk="guide" type="button" aria-pressed="false">🔊 <ruby>灰色<rt>はいいろ</rt></ruby>の <ruby>文<rt>ぶん</rt></ruby>を <ruby>読<rt>よ</rt></ruby>む</button></div>
     </div>
 
     <!-- 2 ことばを入れる -->
     <div id="p2">
       <h2 class="phead">ここに <ruby>足<rt>た</rt></ruby>す ことば</h2>
+      <div class="linenav hidden" id="lineNav"><button class="bigbtn" id="lineNext" type="button">✏️ <ruby>線<rt>せん</rt></ruby>を ひいた <ruby>文<rt>ぶん</rt></ruby>へ <span id="lineNavN"></span><small id="lineNavSub"></small></button></div>
       <div class="row">
         <button class="bigbtn" id="prevBtn" type="button">◀ ひとつ前</button>
         <button class="bigbtn" id="nextBtn" type="button">ひとつ後 ▶</button>
@@ -641,10 +668,13 @@ ruby.wgr{margin-inline-end:.5em}
       <button class="hbtn" id="colorBtn" type="button" aria-pressed="true">🎨 くふうの色：あり</button>
       <button class="hbtn" id="copyBtn" type="button">📋 文を コピー</button>
       <button class="hbtn" id="printBtn" type="button">🖨 いんさつ・PDF</button>
+      <button class="hbtn" id="cmpBtn" type="button" aria-pressed="false">🔍 まえ と いま</button>
+      <button class="hbtn spk" id="spkAll" data-spk="all" type="button" aria-pressed="false">🔊 ぜんぶ <ruby>読<rt>よ</rt></ruby>む</button>
     </div>
     <div id="copyBox" class="hidden" style="margin-bottom:14px">
       <textarea id="copyText" readonly style="width:100%;min-height:160px;font-size:20px;font-family:var(--font);padding:8px;border:3px solid var(--btn-line);border-radius:12px"></textarea>
     </div>
+    <div id="cmpBox" class="hidden" aria-live="polite"></div>
     <div id="finalDoc"></div>
   </div>
 </div>
@@ -1229,6 +1259,7 @@ function renderPanel(){
   $('backspaceBtn').disabled = !(fi || (bk && (bk.t==='c' || bk.t==='img')));
   showFuriState();
   updatePreview();
+  updateLineNav();
 }
 function showCaret(){
   const c=$('caretEl'); if(!c) return;
@@ -1242,7 +1273,7 @@ function updatePreview(){
   const box=$('afterBox'), out=$('afterText'); if(!box) return;
   const T=S.tokens, c=S.caret;
   const ci = (c<T.length && T[c].t==='c') ? c : (c>0 && T[c-1].t==='c') ? c-1 : null;
-  if(mode!==2 || ci===null || (curCat && CATS[curCat] && CATS[curCat].photo)){ box.classList.add('hidden'); return; }
+  if(mode!==2 || ci===null || (curCat && CATS[curCat] && CATS[curCat].photo)){ box.classList.add('hidden'); if(typeof spkKey!=='undefined' && spkKey==='after') stopSpeech(); return; }
   const [a,b]=sentenceRange(ci);
   let from=a; while(from>0 && T[from-1].t==='c') from--;
   let to=b; while(to<T.length && T[to].t==='c') to++;
@@ -1589,6 +1620,109 @@ function moveCaret(d){
   render(); save(); showCaret();
 }
 $('prevBtn').addEventListener('click',()=>moveCaret(-1));
+
+/* ============ 線を ひいた 文へ（①で 見つけた ところから なおす）============ */
+// 線の ある 文（先生の 文の 文字で、けして いない もの）を 前から じゅんに。first＝その 文で さいしょに 線の ある 文字
+function linedSentences(){ // 先生の 文字（子どもが 足した 文字・けした 文字は のぞく）に 線が ある 文
+  const T=S.tokens, out=[];
+  for(let i=0;i<T.length;i++){
+    const k=T[i]; if(k.t!=='c' || !k.m || k.d || k.a) continue;
+    const [a,b]=sentenceRange(i);
+    out.push({a,b,first:i});
+    i=Math.max(i,b-1); // 同じ 文の のこりは とばす
+  }
+  return out;
+}
+function lineNavInfo(){
+  const L=linedSentences(), c=S.caret, T=S.tokens;
+  const ci = (c<T.length && T[c].t==='c') ? c : (c>0 && T[c-1].t==='c') ? c-1 : null;
+  let cur=-1; if(ci!==null){ const [a]=sentenceRange(ci); cur=L.findIndex(x=>x.a===a); }
+  return {L,cur};
+}
+function updateLineNav(){
+  const box=$('lineNav'); if(!box) return;
+  if(mode!==2){ box.classList.add('hidden'); return; }
+  const {L,cur}=lineNavInfo();
+  box.classList.toggle('hidden', mode!==2 || !L.length);
+  if(!L.length) return;
+  $('lineNavN').textContent = cur>=0 ? '（'+(cur+1)+' / '+L.length+'）' : '（'+L.length+'こ）';
+  $('lineNavSub').textContent = cur>=0 ? (L.length>1 ? 'おすと つぎの 文へ' : 'いま この 文に います') : 'おすと、線の 文に「ここ」が いきます';
+  $('lineNext').classList.toggle('go2', cur<0);
+}
+function gotoLined(){
+  const {L,cur}=lineNavInfo(); if(!L.length) return;
+  const n = cur<0 ? (L.findIndex(x=>x.a>=S.caret)>=0 ? L.findIndex(x=>x.a>=S.caret) : 0) : (cur+1)%L.length;
+  const t=L[n];
+  selId=null; S.caret=t.first; clampCaret(); setGuide(t.first);
+  render(); save(); showCaret();
+  toast('線を ひいた 文 '+(n+1)+' / '+L.length+'：足す ところを えらんでね');
+}
+$('lineNext').addEventListener('click',gotoLined);
+
+/* ============ 読み上げ（端末の 声。日本語の 声が ない 端末では 使えない）============ */
+const canSpeak = typeof window.speechSynthesis!=='undefined' && typeof window.SpeechSynthesisUtterance!=='undefined';
+// 再生の 番号（spkId）で、前の 再生の おくれた 終わりの 知らせを むしする
+var spkKey=null, spkText='', spkId=0, spkTimer=null, spkBusy=false; // var：updatePreview から 先に 見られても よいように
+function jaVoice(){ try{ const vs=speechSynthesis.getVoices(); return vs.find(v=>/^ja(-|_|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
+function spkBtnSet(key,on){ // ボタンの 見た目：読んでいる 間は「⏹ とめる」
+  document.querySelectorAll('[data-spk]').forEach(b=>{
+    const mine = key!==null && b.dataset.spk===key && on;
+    if(!b.dataset.label) b.dataset.label=b.innerHTML;
+    b.setAttribute('aria-pressed', mine?'true':'false');
+    b.innerHTML = mine ? (b.dataset.small ? '⏹' : '⏹ とめる') : b.dataset.label;
+  });
+}
+function spkReset(){ spkId++; clearTimeout(spkTimer); spkTimer=null; spkBtnSet(null,false); spkKey=null; spkText=''; spkBusy=false; }
+function stopSpeech(){
+  const busy=spkBusy; spkReset();
+  if(canSpeak && busy){ try{ speechSynthesis.cancel(); }catch(e){} }
+}
+// 先生が なおした 読み（S.yomi）を つかって 読む（「あつ紙」→「あつがみ」）
+function speakForm(str){
+  const kc=kcGet(str); if(!kc || !kc.length) return str;
+  const g=splitG(str); const rep=new Map();
+  for(const [sg,lg,sf] of kc){ if(Object.prototype.hasOwnProperty.call(S.yomi,sf) && S.yomi[sf]) rep.set(sg,{l:lg,r:S.yomi[sf]}); }
+  if(!rep.size) return str;
+  let o=''; for(let i=0;i<g.length;i++){ const r=rep.get(i); if(r){ o+=r.r; i+=r.l-1; } else o+=g[i]; } return o;
+}
+function speak(text, btn){
+  if(!canSpeak){ toast('この タブレットでは 読み上げが 使えません'); return; }
+  const key = btn ? btn.dataset.spk : null;
+  const t=String(text||'').replace(/[\s\u3000]+/g,' ').trim();
+  // 読んでいる ボタンを もう一度 おすと とまる（読む 文が かわって いれば、新しい 文を 読む）
+  if(spkBusy && key!==null && key===spkKey && t===spkText){ stopSpeech(); return; }
+  stopSpeech();
+  if(!t){ toast('読む 文が ありません'); return; }
+  const vs=(()=>{ try{ return speechSynthesis.getVoices(); }catch(e){ return []; } })(), v=jaVoice();
+  if(vs.length && !v){ toast('この タブレットには 日本語の 声が ありません'); return; }
+  // 長い 文は 「。」ごとに 分けて 読む（とちゅうで 切れるのを ふせぐ）
+  const parts=(t.match(/[^。！？!?]+[。！？!?]*|[。！？!?]+/g)||[]).map(x=>x.trim()).filter(Boolean); // （iPad の 古い Safari でも 動く 書き方）
+  const my=spkId; let left=parts.length;
+  spkBusy=true; spkKey=key; spkText=t; spkBtnSet(key,true);
+  // 文ごとに 見はる：はじまらない（4秒）・終わらない（文の 長さ＋4秒）ときは とめて、もう一度 おせるように
+  const fail=(msg)=>{ if(my!==spkId) return; stopSpeech(); toast(msg); };
+  const noStart=()=>{ const all=(()=>{ try{ return speechSynthesis.getVoices(); }catch(e){ return []; } })();
+    fail(!all.length ? '声の じゅんび中です。もう一度 おしてね' : all.some(x=>/^ja(-|_|$)/i.test(x.lang)) ? '音が 出ないときは、もう一度 おしてね' : 'この タブレットには 日本語の 声が ありません'); };
+  const watch=(ms,fn)=>{ clearTimeout(spkTimer); spkTimer=setTimeout(()=>{ if(my===spkId) fn(); }, ms); };
+  watch(4000,noStart);
+  for(const p of parts){
+    const sp=speakForm(p); const u=new SpeechSynthesisUtterance(sp); u.lang='ja-JP'; if(v) u.voice=v; u.rate=0.85;
+    u.onstart=()=>{ if(my!==spkId) return; watch(4000+sp.length*600, ()=>fail('音が 出ないときは、もう一度 おしてね')); };
+    u.onend=()=>{ if(my!==spkId) return; if(--left<=0) spkReset(); else watch(4000,noStart); };
+    u.onerror=(e)=>{ if(my!==spkId) return; if(e && (e.error==='interrupted' || e.error==='canceled')){ stopSpeech(); return; } fail('読み上げが できませんでした'); };
+    try{ speechSynthesis.speak(u); }catch(e){ fail('読み上げが できませんでした'); return; }
+  }
+}
+if(canSpeak){ try{ speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged',()=>{ try{ speechSynthesis.getVoices(); }catch(e){} }); }catch(e){} }
+// 文字の 並び → 読む 文字（けした 先生の 文字は 読まない）
+function tokText(a,b){ let t=''; for(let i=a;i<b;i++){ const k=S.tokens[i]; if(k.t==='c' && !k.d) t+=k.ch; else if(k.t==='n') t+='。'; } return t; }
+$('afterBox').addEventListener('toggle',()=>{ if(!$('afterBox').open && spkKey==='after') stopSpeech(); });
+$('spkAfter').addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); const c=$('afterText').cloneNode(true); c.querySelectorAll('rt').forEach(x=>x.remove()); speak(c.textContent, $('spkAfter')); });
+$('spkGuide').addEventListener('click',()=>{
+  const g=guideRange(); if(!g){ toast('読みたい 文を タップしてね'); return; }
+  speak(tokText(g[0],g[1]), $('spkGuide'));
+});
+$('spkAll').addEventListener('click',()=>{ const parts=[]; if(S.title) parts.push(S.title+'。'); parts.push(tokText(0,S.tokens.length)); speak(parts.join(''), $('spkAll')); });
 $('nextBtn').addEventListener('click',()=>moveCaret(1));
 
 /* ---------- くふうを えらぶ（「ここ」の位置は かえない）---------- */
@@ -2114,7 +2248,7 @@ $('imgFront').addEventListener('click',()=>setBk(false));
 $('imgBack').addEventListener('click',()=>setBk(true));
 
 /* ---------- モード・見え方 ---------- */
-function setMode(m){ if(typeof drawEnd==='function') drawEnd(true); mode=m; markStart=null; render(); save(); }
+function setMode(m){ stopSpeech(); if(typeof drawEnd==='function') drawEnd(true); mode=m; markStart=null; render(); save(); }
 $('mode1Btn').addEventListener('click',()=>setMode(1));
 $('mode2Btn').addEventListener('click',()=>setMode(2));
 $('undoBtn').addEventListener('click',undo);
@@ -2167,6 +2301,62 @@ function finalParts(print){
   }
   return out;
 }
+/* ============ まえ と いま（言葉を 足した 文・けした 文を くらべる）============
+   文の 区切りは 先生の 文（子どもが 足した「。」では 区切らない） */
+function changedSentences(){
+  const T=S.tokens, out=[]; let cur=[];
+  const flush=()=>{ if(cur.some(i=>T[i].a||T[i].d)) out.push(cur); cur=[]; };
+  for(let i=0;i<T.length;i++){
+    const k=T[i];
+    if(k.t==='n'){ flush(); continue; }
+    if(k.t!=='c') continue;
+    cur.push(i);
+    if(!k.a && END_RE.test(k.ch)){
+      // 「。」の 後ろの 閉じかっこ（先生の）までは 同じ 文。あいだに 足した 文字も ふくめる
+      let last=-1;
+      for(let j=i+1;j<T.length && T[j].t==='c' && (T[j].a || CLOSE_RE.test(T[j].ch)); j++) if(!T[j].a && CLOSE_RE.test(T[j].ch)) last=j;
+      while(i<last) cur.push(++i);
+      flush();
+    }
+  }
+  flush();
+  return out;
+}
+function rubyChars(chars){ // [{ch,cls}] → ふりがなつきの HTML
+  const str=chars.map(c=>c.ch).join(''), g=rubyGroups(str); let h='';
+  const sp=c=>'<span'+(c.cls?' class="'+c.cls+'"':'')+'>'+esc(c.ch)+'</span>';
+  for(let i=0;i<chars.length;i++){
+    const gr=g.get(i);
+    if(gr && i+gr.l<=chars.length){ let inner=''; for(let j=i;j<i+gr.l;j++) inner+=sp(chars[j]); h+='<ruby>'+inner+'<rt>'+esc(gr.r)+'</rt></ruby>'; i+=gr.l-1; }
+    else h+=sp(chars[i]);
+  }
+  return h;
+}
+let cmpTexts=[];
+function renderCmp(){
+  const box=$('cmpBox'), T=S.tokens, L=changedSentences(); cmpTexts=[];
+  if(!L.length){ box.innerHTML='<h2>🔍 まえ と いま</h2><p class="cmpnone">まだ 言葉を 足した 文が ありません。</p>'; return; }
+  let h='<h2>🔍 まえ と いま（'+L.length+'こ の 文）</h2>';
+  L.forEach((ix,n)=>{
+    const mae=ix.filter(i=>!T[i].a).map(i=>({ch:T[i].ch, cls:''}));
+    const ima=ix.filter(i=>!T[i].d).map(i=>({ch:T[i].ch, cls:T[i].a?'a k-'+(CATS[T[i].k]?T[i].k:'none'):''}));
+    cmpTexts.push([mae.map(c=>c.ch).join(''), ima.map(c=>c.ch).join('')]);
+    h+='<div class="cmpitem"><div class="cmprow"><span class="cmptag mae">まえ</span><div class="cmptxt">'+rubyChars(mae)+'</div><button class="spk" type="button" aria-pressed="false" data-small="1" data-spk="cmp'+n+'-0" data-cmp="'+n+'-0">🔊</button></div>'
+      +'<div class="cmprow"><span class="cmptag ima">いま</span><div class="cmptxt">'+rubyChars(ima)+'</div><button class="spk" type="button" aria-pressed="false" data-small="1" data-spk="cmp'+n+'-1" data-cmp="'+n+'-1">🔊</button></div></div>';
+  });
+  box.innerHTML=h;
+}
+$('cmpBox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cmp]'); if(!b) return;
+  const [n,w]=b.dataset.cmp.split('-').map(Number); const t=cmpTexts[n]; if(t) speak(t[w], b);
+});
+$('cmpBtn').addEventListener('click',()=>{
+  const on=$('cmpBox').classList.contains('hidden');
+  if(spkKey && spkKey.startsWith('cmp')) stopSpeech(); // くらべるを とじる／作りなおす ときは、そこで 読んで いたのを とめる
+  if(on) renderCmp();
+  $('cmpBox').classList.toggle('hidden',!on); $('cmpBtn').setAttribute('aria-pressed',on);
+  if(on) $('cmpBox').scrollIntoView({block:'start'});
+});
 function renderFinal(){
   const fd=$('finalDoc');
   fd.classList.toggle('vf',isVert());
@@ -2250,13 +2440,15 @@ function preparePrint(){
   else document.body.classList.remove('printvert');
 }
 $('finishBtn').addEventListener('click',()=>{
+  stopSpeech();
+  $('cmpBox').classList.add('hidden'); $('cmpBtn').setAttribute('aria-pressed','false');
   renderFinal();
   $('copyBox').classList.add('hidden');
   $('finish').classList.remove('hidden');
   $('finish').scrollTop=0;
   const fd=$('finalDoc'); fitFreeLater(fd); if(isVert()) fd.scrollLeft=fd.scrollWidth; // 縦書きは右はしから
 });
-$('finishBack').addEventListener('click',()=>$('finish').classList.add('hidden'));
+$('finishBack').addEventListener('click',()=>{ stopSpeech(); $('finish').classList.add('hidden'); });
 $('colorBtn').addEventListener('click',()=>{ S.showColor = S.showColor===false; renderFinal(); save(); });
 $('printBtn').addEventListener('click',()=>{ preparePrint(); window.print(); });
 // ブラウザのメニューから印刷したときも、完成文を印刷する
@@ -2649,7 +2841,7 @@ applyZoom(false);
 
 // テスト用の入口（画面には出ません）
 window.__app={get state(){return S;},get mode(){return mode;},setMode,moveCaret,doInsert,undo,gapAt,sentenceEnd,slots,
-  setCaret(i){S.caret=i;render();}, makeShare, readShare, shareId, textToTokens, load, doSave, putHint, finalText, rawText, get selImg(){return selId;}, get selId(){return selId;}, placeImg, findImg, setWaka, wkGet, wakaSet, setTool, get tool(){return tool;}, guideRange, fuPx, paperBox, fitFree, setGuide,
+  setCaret(i){S.caret=i;render();}, linedSentences, gotoLined, changedSentences, renderCmp, speakForm, get cmpTexts(){return cmpTexts;}, makeShare, readShare, shareId, textToTokens, load, doSave, putHint, finalText, rawText, get selImg(){return selId;}, get selId(){return selId;}, placeImg, findImg, setWaka, wkGet, wakaSet, setTool, get tool(){return tool;}, guideRange, fuPx, paperBox, fitFree, setGuide,
   selectCat, get curCat(){return curCat;}, setVert, setFuri, get furiState(){return furiState;}, splitRuby, kcGet, renderFinal, buildPrintPages, preparePrint, backDelete, sentenceRange, updatePreview, get lastTap(){return lastTap;}, get docVer(){return docVer;}, get zoom(){return ZS[zoomI];}};
 
 renderLegend();
