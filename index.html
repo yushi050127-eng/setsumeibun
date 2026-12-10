@@ -538,10 +538,10 @@ figure figcaption{font-family:var(--ui);font-size:15px;line-height:1.4;color:#33
 /* 完成・印刷：写真の 大きさが まだ 分からない ときでも、写真は 写真の 場所の 外（文字の 上）に 出ない */
 #finalDoc .pband,.ppage .pband{overflow:hidden}
 ruby.wgr{margin-inline-end:.5em}
-/* 読書ガイド：タップした 一文（工夫の 6色・線と ちがう うすい 灰色） */
-#doc .ch.rg:not(.a),#doc .line.head .ch.rg:not(.a){background:#e2e2e2}
-#doc .ch.a.rg{box-shadow:0 0 0 3px #e2e2e2}
-#doc ruby:has(.rg) > rt{background:#e2e2e2}
+/* 読書ガイド：タップした 一文（工夫の 6色・線と ちがう レモン色の 黄色（順番の 黄色より 明るく 青みより）） */
+#doc .ch.rg:not(.a),#doc .line.head .ch.rg:not(.a){background:#FAFF9E}
+#doc .ch.a.rg{box-shadow:0 0 0 3px #FAFF9E}
+#doc ruby:has(.rg) > rt{background:#FAFF9E}
 </style>
 </head>
 <body>
@@ -626,7 +626,7 @@ ruby.wgr{margin-inline-end:.5em}
         <button class="bigbtn" id="eraseOn" type="button" aria-pressed="false">🧽 <ruby>消<rt>け</rt></ruby>しゴム</button>
         <button class="bigbtn" id="drawOff" type="button" aria-pressed="false">✋ <ruby>画面<rt>がめん</rt></ruby>を うごかす</button>
       </div>
-      <div class="row"><button class="bigbtn spk" id="spkGuide" data-spk="guide" type="button" aria-pressed="false">🔊 <ruby>灰色<rt>はいいろ</rt></ruby>の <ruby>文<rt>ぶん</rt></ruby>を <ruby>読<rt>よ</rt></ruby>む</button></div>
+      <div class="row"><button class="bigbtn spk" id="spkGuide" data-spk="guide" type="button" aria-pressed="false">🔊 <ruby>黄色<rt>きいろ</rt></ruby>の <ruby>文<rt>ぶん</rt></ruby>を <ruby>読<rt>よ</rt></ruby>む</button></div>
     </div>
 
     <!-- 2 ことばを入れる -->
