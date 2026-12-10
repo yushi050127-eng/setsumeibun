@@ -857,7 +857,7 @@ function kataToHira(s){ return s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.c
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
 function buildTok(path,ms){
   return new Promise((res,rej)=>{
-    const timer=setTimeout(()=>rej(new Error('timeout')),ms);
+    const timer = ms ? setTimeout(()=>rej(new Error('timeout')),ms) : 0; // ms=0：時間で あきらめない
     try{ window.kuromoji.builder({dicPath:path}).build((err,t)=>{ clearTimeout(timer); err?rej(err):res(t); }); }
     catch(e){ clearTimeout(timer); rej(e); }
   });
@@ -875,13 +875,14 @@ function initFuri(){
   furiState='loading'; showFuriState();
   const local = location.protocol!=='file:'; // ファイルを直接開いたときは、フォルダの辞書を読めない
   (window.kuromoji ? Promise.resolve() : loadScript('lib/kuromoji/kuromoji.js').catch(()=>loadScript(KDIR_CDN+'build/kuromoji.js')))
-    .then(()=> local ? localDictOk().then(()=>buildTok('lib/kuromoji/dict/',30000)).catch(()=>buildTok(KDIR_CDN+'dict/',60000)) : buildTok(KDIR_CDN+'dict/',60000))
+    // サイトに 辞書が ある ときは、ネットが おそくても それを 待つ（とちゅうで べつの 所から 読みはじめると、二重に なって 止まる ことが ある）
+    .then(()=> local ? localDictOk().then(()=>true,()=>false).then(ok=> ok ? buildTok('lib/kuromoji/dict/',0) : buildTok(KDIR_CDN+'dict/',60000)) : buildTok(KDIR_CDN+'dict/',60000))
     .then(t=>{ tokenizer=t; furiState='ready'; if(kcStale){ refreshKc(); } showFuriState(); render(); })
     .catch(()=>{ furiState='fail'; showFuriState(); });
 }
 function showFuriState(){
   const nm = S.furi ? 'ふりがな' : 'わかちがき';
-  const m={loading:nm+'を じゅんび中…', fail:nm+'の 辞書を 読みこめませんでした（前に つけた '+nm+'は 出ます）', ready:'', off:''};
+  const m={loading:nm+'を じゅんび中…（さいしょは 1分ほど かかることが あります）', fail:nm+'の 辞書を 読みこめませんでした（前に つけた '+nm+'は 出ます）', ready:'', off:''};
   $('furiState').textContent = (S.furi||S.waka) ? (m[furiState]||'') : '';
 }
 function refreshKc(){ const keys=Object.keys(S.kc); S.kc={}; for(const k of keys) kcGet(k); kcStale=false; kcDirty=true; }
